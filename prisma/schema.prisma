@@ -1,0 +1,61 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  tasksCreated Task[] @relation("UserTasks")
+  allTasks     Task[] @relation("TaskUsers")
+
+  categoriesCreated Category[]
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  deadline    DateTime?
+  priority    String
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+
+  creator    User       @relation("UserTasks", fields: [createdBy], references: [id])
+  members    User[]     @relation("TaskUsers")
+  categories Category[] @relation("TaskCategories")
+
+  subtasks Subtask[]
+}
+
+model Category {
+  id        String @id @default(uuid())
+  name      String
+  color     String
+  createdBy String
+
+  creator User   @relation(fields: [createdBy], references: [id])
+  tasks   Task[] @relation("TaskCategories")
+}
+
+model Subtask {
+  id     String  @id @default(uuid())
+  name   String
+  status Boolean @default(false)
+  order  Int     @default(0)
+  taskId String
+
+  task Task @relation(fields: [taskId], references: [id])
+
+  @@index([taskId])
+}
