@@ -13,9 +13,12 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
   tasksCreated Task[] @relation("UserTasks")
-  allTasks     Task[] @relation("TaskUsers")
+  taskMemberships TaskMember[]
+  comments     Comment[]
 
   categoriesCreated Category[]
 }
@@ -24,18 +27,27 @@ model Task {
   id          String   @id @default(uuid())
   title       String
   description String?
-  deadline    DateTime?
+  deadlineDate String?
+  deadlineTime String?
+  recurrenceType     String  @default("none")
+  recurrenceWeekdays String?
+  latitude    Float?
+  longitude   Float?
+  address     String?
   priority    String
   status      String   @default("pending")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
   createdBy   String
 
   creator    User       @relation("UserTasks", fields: [createdBy], references: [id])
-  members    User[]     @relation("TaskUsers")
-  categories Category[] @relation("TaskCategories")
+  taskMembers TaskMember[]
+  taskCategories TaskCategory[]
 
   subtasks Subtask[]
+  media    Media[]
+  comments Comment[]
 }
 
 model Category {
@@ -43,19 +55,97 @@ model Category {
   name      String
   color     String
   createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
   creator User   @relation(fields: [createdBy], references: [id])
-  tasks   Task[] @relation("TaskCategories")
+  taskCategories TaskCategory[]
 }
 
 model Subtask {
   id     String  @id @default(uuid())
   name   String
+  details String?
   status Boolean @default(false)
   order  Int     @default(0)
   taskId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
-  task Task @relation(fields: [taskId], references: [id])
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+}
+
+model Media {
+  id       String @id @default(uuid())
+  name     String
+  url      String
+  mimeType String
+  type     String
+  size     Int?
+  taskId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  body      String
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
+  @@index([userId])
+}
+
+model TaskMember {
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+}
+
+model TaskCategory {
+  taskId     String
+  categoryId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+
+  task     Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, categoryId])
+  @@index([categoryId])
+}
+
+model SyncActionLog {
+  id         String   @id
+  userId     String
+  actionType String
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([actionType])
 }
